@@ -40,7 +40,7 @@ If a title is unclear but the description names several technologies, is it an I
 
 ## How the results were checked
 
-All checks were done on real listings from 24 December 2026. The labels were made by an AI assistant that read each title or text, not by a panel of people.
+All checks were done on real listings from 24 December 2026. Unless it says otherwise, the labels were made by an AI assistant that read each title or text.
 
 **IT filter.** Each time, 300 random titles were labelled before the filter saw them:
 
@@ -53,6 +53,8 @@ All checks were done on real listings from 24 December 2026. The labels were mad
 The categories find many more jobs and let in a few doubtful ones. Only categories that proved reliable count: "Cybersecurity" does, "Engineering" does not, because it can mean machines.
 
 After each check, words from the missed titles were added to the lists. All 1,080 titles labelled during the work are now a test, so a change cannot make the filter worse unnoticed. The score on them is higher, but only the table above is fair, because the filter had not seen those titles.
+
+**A check by a person.** Vladislav sorted 100 of the titles into IT, not IT and borderline, and looked up the ones he did not know. On the 85 clear titles, all 27 jobs that the filter kept were IT, and it found 27 of the 32 IT jobs (84%). That is a small sample, but it is the more careful one: in 4 titles he was right and the AI labels were not. The filter now knows the three kinds of titles it missed.
 
 **Salaries.** All 156 different salaries found in descriptions were compared with the text. Every one was a real pay range. Four had US dollars instead of Canadian ones, which is fixed.
 

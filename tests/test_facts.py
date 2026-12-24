@@ -18,6 +18,7 @@ def test_it_filter_on_1080_labelled_titles():
 @pytest.mark.parametrize("title", [
     "Senior Software Engineer", "Data Analyst", "Salesforce Administrator", "Senior iOS Engineer",
     "Softwareentwickler (m/w/d)", "D\u00e9veloppeur Java", "Software Engineer, Marketing AI", "VP of Engineering",
+    "Senior Technical Program Manager", "Abacus Consultant Finance", "Leiter:in Competence Center AI",
 ])
 def test_it_titles(title):
     assert is_it(title)

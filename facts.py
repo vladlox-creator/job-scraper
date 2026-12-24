@@ -42,7 +42,8 @@ IT_WORDS = any_of(
     # testing, design, support
     r"\bqa\b|\bsdet\b|test automation", r"\bu[ix]\b", r"service desk|help.?desk|1st level|technical consultant",
     # business systems
-    r"salesforce.*(administrator|technical)", r"\bsap\b.*(consultant|architect|berater|engineer)|\berp\b|dynamics 365",
+    r"salesforce.*(administrator|technical)",
+    r"\bsap\b.*(consultant|architect|berater|engineer)|\berp\b|dynamics 365|\babacus\b",
     # "IT" itself
     r"information technology|informati[kc]|informationssicherheit|systemadministrat",
     r"\bit.(infra|system|project|projekt)",
@@ -51,6 +52,7 @@ IT_WORDS = any_of(
     # leading an IT team
     r"engineering (manager|director|lead)", r"\btech lead\b|\bsw team|scrum master|member of technical staff",
     r"(head|director|vp|vice president|manager),? (of )?(software |platform |data )?engineering",
+    r"technical program manager|competence center (ai|ki)\b",
     r"chief technology officer|\bcto\b(?! office|-)",
 )
 # ...unless it is about selling, hiring, machines or buildings...
