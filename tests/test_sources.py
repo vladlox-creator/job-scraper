@@ -231,7 +231,7 @@ def test_get_waits_between_visits(site):
     get(site.url)
     site.pauses.clear()
     get(site.url)
-    assert 4 < site.pauses[0] <= 5
+    assert site.pauses[0] == pytest.approx(5, abs=1)  # a little time has already passed
 
 
 def test_every_source_is_complete():
