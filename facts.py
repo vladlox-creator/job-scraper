@@ -29,7 +29,7 @@ IT_WORDS = any_of(
     r"\bdata\b.*(engineer|scien|analy|platform|architect)", r"(engineer|analy).*\bdata\b",
     r"\bdata (lead|migration|quality)|\bvp data\b|donn\u00e9es", r"analytics engineer|decision scientist|databricks",
     r"machine learning|deep learning|\bml\b|\bllms?\b", r"\bai\b.*(engineer|architect|developer|consultant)",
-    r"applied (research )?scientist|prompt (engineer|designer)",
+    r"(applied|\bai) (research )?scientist|prompt (engineer|designer)",
     # cloud and operations
     r"\bcloud\b|\baws\b|\bkubernetes\b|\blinux\b|openshift|gitlab", r"dev(sec)?ops|mlops|devx|tech.?ops|observability",
     r"\bsre\b|site reliability|release engineering", r"systems? admin|sys.?admin|\bdba\b|database",
@@ -37,11 +37,12 @@ IT_WORDS = any_of(
     # security
     r"cyber|secops|information security",
     r"security (engineer|architect|expert|operations?|platform|lead|spe[cz]ialist|officer|analyst|researcher)",
+    r"\bred team\b|it.sicherheit",
     r"threat (detection|intelligence|emulation|hunt)", r"incident (response|and security)",
     # testing, design, support
     r"\bqa\b|\bsdet\b|test automation", r"\bu[ix]\b", r"service desk|help.?desk|1st level|technical consultant",
     # business systems
-    r"salesforce.*(administrator|technical)", r"\bsap\b.*(consultant|architect|berater|engineer)|\berp\b",
+    r"salesforce.*(administrator|technical)", r"\bsap\b.*(consultant|architect|berater|engineer)|\berp\b|dynamics 365",
     # "IT" itself
     r"information technology|informati[kc]|informationssicherheit|systemadministrat",
     r"\bit.(infra|system|project|projekt)",
@@ -55,7 +56,7 @@ IT_WORDS = any_of(
 # ...unless it is about selling, hiring, machines or buildings...
 NOT_IT_WORDS = any_of(
     r"\bsales\b(?!force)|account (executive|manager|director)|business developer|product manager",
-    r"marketing|marketer|recruit|immobil|bausoftware",
+    r"marketing|marketer|recruit|immobil|bausoftware|wohnungsbau",
     r"mechanical|electrical|thermal|propulsion|manufactur|\bc[nm][cm]\b|\basic\b", r"(process|mission) integration",
 )
 # ...but these are IT in any team: "Software Engineer, Marketing Technology"
@@ -63,6 +64,11 @@ SURELY_IT = any_of(
     r"software (engineer|developer|architect)", r"(front|back).?end (?!design)|full.?stack",
     r"data (engineer|scientist)|analytics engineer|\bdevops\b",
 )
+# Categories that the sites give their jobs. Only the ones that proved reliable: "Engineering"
+# or "Technology" can also mean machines, and "Data" can be a sales team.
+IT_TAGS = {"software development", "cybersecurity", "it security", "information security", "helpdesk",
+           "system and network administration", "computer & network security", "data scientist",
+           "it & data", "it", "information technology", "informatique", "web development"}
 
 # Technologies: safe to look for in the whole description, because the names are unusual.
 # Capital letters matter: "React" is a library, "react" is a verb. (?i:...) ignores them.
@@ -165,8 +171,11 @@ def plain_text(description):
     return text.split("Please mention the word")[0]
 
 
-def is_it(title):
-    return bool(SURELY_IT.search(title) or (IT_WORDS.search(title) and not NOT_IT_WORDS.search(title)))
+def is_it(title, tags=""):
+    if SURELY_IT.search(title):
+        return True
+    it_tag = any(tag.strip().lower() in IT_TAGS for tag in tags.split(","))
+    return bool(IT_WORDS.search(title) or it_tag) and not NOT_IT_WORDS.search(title)
 
 
 def find_skills(title, tags, text="", company=""):

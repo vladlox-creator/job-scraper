@@ -22,7 +22,7 @@ Built by Vladislav with AI assistance.
 
 ## Example run
 
-24 December 2026, 26 seconds:
+24 December 2026, 24 seconds:
 
 ```
 Remote OK: 100 found, 100 new
@@ -31,14 +31,14 @@ Jobicy: 299 found, 299 new
 We Work Remotely: 534 found, 534 new
 python.org: 17 found, 17 new
 Database: 1511 jobs
-Skipped: 688 not IT, 19 repeated, 0 by your filters
-Saved 804 jobs to jobs.xlsx, jobs.csv and report.html
-Top skills, in 719 jobs that name one:
-  Python: 388
+Skipped: 683 not IT, 19 repeated, 0 by your filters
+Saved 809 jobs to jobs.xlsx, jobs.csv and report.html
+Top skills, in 722 jobs that name one:
+  Python: 390
   AWS: 258
   Kubernetes: 190
   ...
-Yearly salary is given in 360 of 804 jobs
+Yearly salary is given in 360 of 809 jobs
   Median in USD: 208,750 (277 jobs)
   Median in CAD: 162,125 (34 jobs)
   Median in EUR: 100,000 (31 jobs)
@@ -51,8 +51,8 @@ Checked on real listings, [here is how](docs/research.md#how-the-results-were-ch
 
 | | Result |
 |---|---|
-| Kept jobs that are really IT | 97% |
-| IT jobs that it finds | 79% |
+| Kept jobs that are really IT | 92% |
+| IT jobs that it finds | 92% |
 | Salaries that are a real pay range | 156 of 156 |
 
 ## Run it
@@ -92,7 +92,7 @@ I read 19 open-source scrapers before this version. [What I learned from them, a
 
 ## Limits
 
-- The IT filter reads only the title, so it misses about one IT job in five. The word lists are at the top of `facts.py`
+- The IT filter reads the title and the category that a site gives the job, so it misses about one IT job in twelve. The word lists are at the top of `facts.py`
 - If a job has different salaries for several levels or places, only the first range is used
 - Arbeitnow is read two pages deep, which is only its newest jobs
 - Jobs stay in the database after a site removes them. An old `last_seen` date means the link may no longer work

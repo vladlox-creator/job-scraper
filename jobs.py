@@ -148,7 +148,7 @@ def main():
         failed = collect(db, wanted)
         saved = load_jobs(db)
     # python.org lists only Python jobs, so it needs no filter
-    it_jobs = [job for job in saved if job["source"] == "python.org" or is_it(job["title"])]
+    it_jobs = [job for job in saved if job["source"] == "python.org" or is_it(job["title"], job["tags"])]
     unique = drop_repeats(it_jobs)
     jobs = choose(unique, args.remote, args.tag, args.source)
     print(f"Database: {len(saved)} jobs")
