@@ -3,6 +3,7 @@
 Run: python jobs.py [--remote] [--tag python] [--source Jobicy]
 """
 import argparse
+import io
 import re
 import sys
 import unicodedata
@@ -122,6 +123,8 @@ def summarize(jobs):
 
 def report(summary):
     """Return the summary as text."""
+    if not summary["jobs"]:
+        return "No jobs match your filters"
     lines = [f"Top skills, in {summary['with_skill']} jobs that name one:"]
     lines += [f"  {name}: {count}" for name, count in summary["skills"][:10]]
     lines.append(f"Yearly salary is given in {summary['with_salary']} of {summary['jobs']} jobs")
@@ -137,6 +140,8 @@ def main():
     parser.add_argument("--source", action="append", choices=SOURCES, metavar="NAME",
                         help=f"only this site, can be repeated: {', '.join(SOURCES)}")
     args = parser.parse_args()
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
 
     wanted = {name: SOURCES[name] for name in args.source or SOURCES}
     with closing(open_db("jobs.db")) as db:

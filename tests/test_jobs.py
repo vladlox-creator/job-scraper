@@ -1,8 +1,11 @@
 import csv
 import json
+import os
 import re
 import sqlite3
+import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from openpyxl import load_workbook
@@ -11,6 +14,8 @@ import jobs
 from export import excel_safe, save_csv, save_excel, save_html
 from jobs import choose, collect, drop_repeats, report, simple, summarize
 from storage import FIELDS, load_jobs, open_db, save_jobs
+
+ROOT = Path(__file__).parents[1]
 
 
 def raw(job, **changes):
@@ -141,7 +146,7 @@ def test_summary_and_report(job):
     assert "Java: 12" in text
     assert "given in 12 of 13 jobs" in text
     assert "Median in USD: 110,000 (11 jobs)" in text
-    report(summarize([]))
+    assert report(summarize([])) == "No jobs match your filters"
 
 
 def test_excel_safe():
@@ -200,6 +205,17 @@ def test_whole_program(monkeypatch, tmp_path, job, capsys):
     assert "Skipped: 1 not IT, 0 repeated, 1 by your filters" in text
     assert "Saved 1 jobs" in text
     assert {path.name for path in tmp_path.iterdir()} == {"jobs.db", "jobs.xlsx", "jobs.csv", "report.html"}
+
+
+def test_rare_letters_do_not_stop_the_program(tmp_path):
+    """Windows often writes program output to files with an old set of letters."""
+    code = ("import jobs; jobs.SOURCES = {'Test': (lambda: [[{}, {'id': 1}]], lambda item: item['\\u0436'])}; "
+            "jobs.main()")
+    done = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, capture_output=True, text=True,
+                          env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONPATH": str(ROOT)})
+    assert "FAILED" in done.stdout
+    assert "Failed sources: Test" in done.stderr
+    assert (tmp_path / "jobs.xlsx").exists()
 
 
 def test_program_ends_with_an_error_if_a_source_failed(monkeypatch, tmp_path, job):
