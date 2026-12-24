@@ -1,0 +1,218 @@
+"""Find facts in job texts: IT or not, skills, yearly salary.
+
+The rule everywhere: a missing fact is better than a wrong one.
+"""
+import html
+import re
+
+from bs4 import BeautifulSoup
+
+
+def any_of(*patterns):
+    """One search for all patterns. Capital letters do not matter."""
+    return re.compile("|".join(patterns), re.I)
+
+
+# A title is IT if it has one of these words...
+# Word lists miss some titles, extend them when a wrong row shows up
+IT_WORDS = any_of(
+    # programming
+    r"software(?! asset| factory|valid)", r"developer|programmer|entwickler|d\u00e9veloppeur",
+    r"front.?end|back.?end|full.?stack", r"\bjava\b|\bpython\b|\bgolang\b|\bc\+\+",
+    # which kind of engineer
+    r"\b(ios|android|mobile|web|application|product|platform|integration|solutions?|forward deployed"
+    r"|infrastructure|network|linux|firmware|(embedded )?systems?|embedded|compiler|algorithm|autonomy"
+    r"|qa|test automation|reliability|recovery|support|access management|research|automation|agent|agentic"
+    r"|staff) (platform )?engineer(?!ing)",
+    r"(solutions?|technical|principal|enterprise|system|platform) architect",
+    # data and AI
+    r"\bdata\b.*(engineer|scien|analy|platform|architect)", r"(engineer|analy).*\bdata\b",
+    r"\bdata (lead|migration|quality)|\bvp data\b|donn\u00e9es", r"analytics engineer|decision scientist|databricks",
+    r"machine learning|deep learning|\bml\b|\bllms?\b", r"\bai\b.*(engineer|architect|developer|consultant)",
+    r"applied (research )?scientist|prompt (engineer|designer)",
+    # cloud and operations
+    r"\bcloud\b|\baws\b|\bkubernetes\b|\blinux\b|openshift|gitlab", r"dev(sec)?ops|mlops|devx|tech.?ops|observability",
+    r"\bsre\b|site reliability|release engineering", r"systems? admin|sys.?admin|\bdba\b|database",
+    r"network operations|data center technician",
+    # security
+    r"cyber|secops|information security",
+    r"security (engineer|architect|expert|operations?|platform|lead|spe[cz]ialist|officer|analyst|researcher)",
+    r"threat (detection|intelligence|emulation|hunt)", r"incident (response|and security)",
+    # testing, design, support
+    r"\bqa\b|\bsdet\b|test automation", r"\bu[ix]\b", r"service desk|help.?desk|1st level|technical consultant",
+    # business systems
+    r"salesforce.*(administrator|technical)", r"\bsap\b.*(consultant|architect|berater|engineer)|\berp\b",
+    # "IT" itself
+    r"information technology|informati[kc]|informationssicherheit|systemadministrat",
+    r"\bit.(infra|system|project|projekt)",
+    r"\b(it|ict)\b.*(engineer|architect|consultant|spe[cz]ialist|technician|administrator|support|operations"
+    r"|security|lead)",
+    # leading an IT team
+    r"engineering (manager|director|lead)", r"\btech lead\b|\bsw team|scrum master|member of technical staff",
+    r"(head|director|vp|vice president|manager),? (of )?(software |platform |data )?engineering",
+    r"chief technology officer|\bcto\b(?! office|-)",
+)
+# ...unless it is about selling, hiring, machines or buildings...
+NOT_IT_WORDS = any_of(
+    r"\bsales\b(?!force)|account (executive|manager|director)|business developer|product manager",
+    r"marketing|marketer|recruit|immobil|bausoftware",
+    r"mechanical|electrical|thermal|propulsion|manufactur|\bc[nm][cm]\b|\basic\b", r"(process|mission) integration",
+)
+# ...but these are IT in any team: "Software Engineer, Marketing Technology"
+SURELY_IT = any_of(
+    r"software (engineer|developer|architect)", r"(front|back).?end (?!design)|full.?stack",
+    r"data (engineer|scientist)|analytics engineer|\bdevops\b",
+)
+
+# Technologies: safe to look for in the whole description, because the names are unusual.
+# Capital letters matter: "React" is a library, "react" is a verb. (?i:...) ignores them.
+TECHNOLOGIES = {
+    "Python": "(?i:python)",
+    "Java": "(?i:java)",
+    "JavaScript": "(?i:javascript)",
+    "TypeScript": "(?i:typescript)",
+    "Go": r"(?i:golang)|(?<=[,/(] )Go(?=[,/).]| and | or )|(?<=/)Go|Go(?=/| (?:[Dd]eveloper|[Ee]ngineer))",
+    "Rust": "Rust",
+    "C++": r"[Cc]\+\+",
+    "C#": "C#",
+    ".NET": r"\.NET|(?i:dotnet)",
+    "PHP": r"PHP(?! ?\d{2})",  # "PHP 45,000" is money from the Philippines
+    "Ruby": "Ruby",
+    "Kotlin": "(?i:kotlin)",
+    "Swift": r"SwiftUI|Swift(?=[,/)]| and | or )",
+    "Scala": "Scala",
+    "SQL": "(?:T-|PL/)?SQL",
+    "React": r"React(?:\.?js|JS)?(?! (?:to|quickly)\b)",
+    "Angular": "Angular",
+    "Vue": r"Vue(?:\.?js|JS)?",
+    "Node.js": r"(?i:node\.?js)",
+    "Django": "(?i:django)",
+    "Spring": r"Spring ?Boot|Spring(?=[,/)])",
+    "PostgreSQL": "(?i:postgres(?:ql)?)",
+    "MySQL": "(?i:mysql)",
+    "MongoDB": "(?i:mongodb)",
+    "Redis": "(?i:redis)",
+    "Kafka": "Kafka",
+    "Spark": r"(?:Apache |Py)Spark|Spark(?=[,/)])",
+    "Snowflake": "Snowflake",
+    "Databricks": "(?i:databricks)",
+    "PyTorch": "(?i:pytorch)",
+    "AWS": "AWS|Amazon Web Services",
+    "Azure": "Azure",
+    "Google Cloud": "GCP|Google Cloud",
+    "Docker": "(?i:docker)",
+    "Kubernetes": "(?i:kubernetes|k8s)",
+    "Terraform": "(?i:terraform)",
+    "Linux": "(?i:linux)",
+}
+# Topics: every second company calls itself "AI-driven" or "secure", so these count
+# only in the title and the tags.
+TOPICS = {
+    "AI": "(?i:ai|llms?)",
+    "Machine learning": "(?i:machine learning|ml)",
+    "DevOps": r"(?i:\w*devops|sre)",
+    "QA": "(?i:qa|testing|sdet)",
+    "Security": r"(?i:\w*security|infosec|secops)",
+}
+
+
+def whole_word(pattern):
+    """Also works for names that end in a symbol, like C++ or C#."""
+    return re.compile(rf"(?<![\w+#])(?:{pattern})(?![\w+#])")
+
+
+TECHNOLOGIES = {name: whole_word(pattern) for name, pattern in TECHNOLOGIES.items()}
+TOPICS = {name: whole_word(pattern) for name, pattern in TOPICS.items()}
+
+AMOUNT = r"(\d{2,3}[.,\u00a0 ]\d{3}|\d{5,6}|\d{2,3}(?= ?[-\u2013\u2014] ?\W?\d{2,3} ?k)|\d{2,3}(?= ?k))"
+CURRENCY = r"(?:US|CA|AU|NZ|C|A)?\$|[\u20ac\u00a3]|USD|EUR|GBP|CAD|AUD|NZD|SGD|CHF|PLN"
+# "$120,000 - $150,000", "between 90.000 EUR and 105.000 EUR", "£35-45k", "€107K – €160K"
+SALARY = re.compile(
+    rf"(?P<before>{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k1>k)?\s?(?P<middle>{CURRENCY})?"
+    r"\s?(?:-|\u2013|\u2014|to|and|tot|en|bis|und)\s?"
+    rf"(?:{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k2>k)?(?!\d|[.,]\d)\s?(?P<after>{CURRENCY})?", re.I)
+SALES_TARGET = re.compile(r"\bote\b|on.target", re.I)
+NOT_PAY = re.compile(r"bonus|budget|equity|funding|revenue|raised|stipend|commission", re.I)
+PAY = re.compile(r"salary|\b(pay|wage|compensation)\b.{0,30}range|base pay", re.I)
+OTHER_PERIOD = re.compile(
+    r"^.{0,25}?\b(hour|hourly|hr|month|monthly|week|day|maand|monat|mois|uur|stunde)\b", re.I)
+CURRENCY_CODES = {"$": "USD", "US$": "USD", "CA$": "CAD", "C$": "CAD", "AU$": "AUD", "A$": "AUD",
+                  "NZ$": "NZD", "\u20ac": "EUR", "\u00a3": "GBP"}
+
+# A bare "$" is not always American. Look at the words right before and after the range.
+OTHER_DOLLARS = {"CAD": r"\bcan(?:ada|adian)?\b", "AUD": r"\baustralian?\b",
+                 "NZD": r"\bnew zealand\b", "SGD": r"\bsingapore\b"}
+AMERICAN = re.compile(r"\bU\.?S\.?A?\b|United States")
+
+
+def clean(text):
+    """Repair broken letters and codes like &amp;, then collapse extra spaces."""
+    text = html.unescape(text or "").encode("utf-8", "ignore").decode()  # drop half letters
+    try:  # UTF-8 that was read as Latin-1
+        text = text.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        pass  # the text was not broken this way, keep it as it is
+    return " ".join(text.replace("\u200b", "").split())  # \u200b is an invisible space
+
+
+def plain_text(description):
+    """Turn an HTML description into text. It is only read here, never saved."""
+    description = description or ""
+    if "&lt;" in description:  # some sites encode the HTML twice
+        description = html.unescape(description)
+    text = clean(BeautifulSoup(description, "html.parser").get_text(" "))
+    # Remote OK adds a line with a code made from the reader's internet address
+    return text.split("Please mention the word")[0]
+
+
+def is_it(title):
+    return bool(SURELY_IT.search(title) or (IT_WORDS.search(title) and not NOT_IT_WORDS.search(title)))
+
+
+def find_skills(title, tags, text="", company=""):
+    """Return the names of the skills, in the order of the lists above."""
+    short = f"{title}, {tags}"
+    # tags are often written in small letters, so also try them with a capital
+    named = f"{short}, {', '.join(tag.strip().capitalize() for tag in tags.split(','))}, {text}"
+    # "At Snowflake, we build..." names the employer, so there the title or tags must confirm it
+    return ([name for name, pattern in TECHNOLOGIES.items()
+             if pattern.search(named) and (not pattern.search(company) or pattern.search(short))]
+            + [name for name, pattern in TOPICS.items() if pattern.search(short)])
+
+
+def yearly(salary):
+    """Keep yearly salaries only: 0 means "not given", 26 is an hourly rate."""
+    return round(salary) if salary and salary >= 10_000 else None
+
+
+def to_number(amount, thousands):
+    number = int(re.sub(r"\D", "", amount))
+    return number * 1000 if thousands or number < 1000 else number
+
+
+def which_dollar(words):
+    if not AMERICAN.search(words):
+        for code, country in OTHER_DOLLARS.items():
+            if re.search(country, words, re.I):
+                return code
+    return "USD"
+
+
+def find_salary(text):
+    """Return (lowest, highest, currency) of the first yearly pay range, or three Nones."""
+    for match in SALARY.finditer(text):
+        signs = [sign.upper() for sign in (match["after"], match["middle"], match["before"]) if sign]
+        # "$100,000 - $120,000 CAD" is Canadian: a written code is more exact than a sign
+        currency = next((sign for sign in signs if sign.isalpha()), signs[-1] if signs else None)
+        before, after = text[max(0, match.start() - 70):match.start()], text[match.end():]
+        if not currency or SALES_TARGET.search(before) or OTHER_PERIOD.search(after):
+            continue
+        # "eligible for a bonus. Pay range $90,000 - $99,000" is pay, "bonus $20,000 - $30,000" is not
+        if NOT_PAY.search(before) and not PAY.search(before):
+            continue
+        thousands = match["k1"] or match["k2"]
+        low, high = to_number(match[2], thousands), to_number(match[5], thousands)
+        if low <= high <= low * 4:  # a wider "range" is probably two different numbers
+            return low, high, CURRENCY_CODES.get(currency, currency) if currency != "$" else (
+                which_dollar(before + " " + after[:15]))
+    return None, None, None

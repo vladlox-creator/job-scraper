@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>We Work Remotely: Remote DevOps and Sysadmin Jobs</title>
+    <item>
+      <title>NVIDIA: Senior Distributed Software Engineer, Golang - DGX Cloud</title>
+      <region>USA Only</region>
+      <skills>Go, Kubernetes, and Linux</skills>
+      <category>DevOps and Sysadmin</category>
+      <type>Full-Time</type>
+      <description>&lt;p&gt;Base salary range: $224,000 &amp;mdash; $356,500 USD.&lt;/p&gt;</description>
+      <pubDate>Thu, 24 Dec 2026 17:20:21 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/nvidia-senior-distributed-software-engineer</guid>
+      <link>https://weworkremotely.com/remote-jobs/nvidia-senior-distributed-software-engineer?</link>
+    </item>
+    <item>
+      <title>A title without a company</title>
+      <region>Anywhere in the World</region>
+      <category>DevOps and Sysadmin</category>
+      <type>Contract</type>
+      <description>Short text</description>
+      <pubDate>Thu, 24 Dec 2026 10:00:00 +0000</pubDate>
+      <guid>https://weworkremotely.com/remote-jobs/no-company</guid>
+      <link>https://weworkremotely.com/remote-jobs/no-company?</link>
+    </item>
+  </channel>
+</rss>

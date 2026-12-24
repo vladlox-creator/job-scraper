@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>IT job listings</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f4f5f7; --surface: #ffffff; --line: #dcdfe4;
+  --text: #191919; --muted: #5c5f66; --bar: #257de0; --link: #0b5cad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101113; --surface: #191919; --line: #34363a;
+    --text: #efefef; --muted: #a6a8ad; --bar: #338ced; --link: #7db7f5;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1160px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
+h2 { margin: 0 0 4px; font-size: 1.15rem; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: .9rem; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 24px 0; }
+.tiles dt { color: var(--muted); font-size: .9rem; }
+.tiles dd { margin: 0; font-size: 1.7rem; font-weight: 650; line-height: 1.25; }
+.panels { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+.bars { list-style: none; margin: 14px 0 0; padding: 0; }
+.bars button { display: grid; grid-template-columns: 8.5em 1fr; gap: 10px; align-items: center; width: 100%; min-height: 30px; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bars button:hover, .bars button[aria-pressed="true"] { background: var(--page); }
+.bars button[aria-pressed="true"] .name { font-weight: 650; }
+.track { display: flex; align-items: center; gap: 8px; }
+.bar { height: 16px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--bar); }
+.count { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.plain { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.plain th, .plain td { padding: 6px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.plain .number { text-align: right; font-variant-numeric: tabular-nums; }
+.side { display: grid; gap: 16px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin: 32px 0 12px; }
+.filters label { font-size: .9rem; }
+.filters input[type=search], .filters select { display: block; min-height: 40px; padding: 6px 10px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; }
+.filters input[type=search] { width: min(320px, 80vw); }
+.check { display: flex; gap: 8px; align-items: center; min-height: 40px; }
+.check input { width: 18px; height: 18px; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.scroll table { width: 100%; min-width: 860px; border-collapse: collapse; }
+.scroll th, .scroll td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.scroll th { color: var(--muted); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.scroll td { font-size: .93rem; overflow-wrap: anywhere; }
+.scroll td:nth-child(1) { width: 32%; }
+.scroll td:nth-child(3), .scroll td:nth-child(5) { white-space: nowrap; }
+a { color: var(--link); }
+.foot { margin-top: 24px; }
+.more { min-height: 44px; margin-top: 14px; padding: 8px 18px; border: 1px solid var(--muted); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .panels { grid-template-columns: 1fr; }
+  /* on a phone every job becomes a card */
+  .scroll table { min-width: 0; }
+  .scroll table, .scroll tbody, .scroll tr, .scroll td { display: block; }
+  .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .scroll tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .scroll td, .scroll td:nth-child(n) { width: auto; padding: 1px 0; border: 0; white-space: normal; }
+  .scroll td:empty { display: none; }
+  .scroll td[data-name]::before { content: attr(data-name) ": "; color: var(--muted); }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>IT job listings</h1>
+  <p class="muted" id="when"></p>
+  <dl class="tiles" id="tiles"></dl>
+  <div class="panels">
+    <section class="panel">
+      <h2>Skills employers ask for</h2>
+      <p class="muted" id="skills-note"></p>
+      <ul class="bars" id="skills"></ul>
+    </section>
+    <div class="side">
+      <section class="panel" id="salary-panel">
+        <h2>Median yearly salary</h2>
+        <p class="muted">Middle of each range, before tax. Only currencies with 10 or more jobs.</p>
+        <table class="plain"><thead><tr><th scope="col">Currency</th><th scope="col" class="number">Median</th><th scope="col" class="number">Jobs</th></tr></thead><tbody id="salaries"></tbody></table>
+      </section>
+      <section class="panel">
+        <h2>Where the listings come from</h2>
+        <table class="plain"><thead><tr><th scope="col">Site</th><th scope="col" class="number">Jobs</th></tr></thead><tbody id="sources"></tbody></table>
+      </section>
+    </div>
+  </div>
+  <form class="filters" id="filters">
+    <label>Search <input type="search" id="search" placeholder="Title, company, place or skill"></label>
+    <label>Skill <select id="skill"><option value="">Any</option></select></label>
+    <label>Site <select id="source"><option value="">Any</option></select></label>
+    <label class="check"><input type="checkbox" id="remote"> Remote</label>
+    <label class="check"><input type="checkbox" id="paid"> With a salary</label>
+  </form>
+  <p class="muted" id="found" role="status"></p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Job listings">
+    <table>
+      <thead><tr><th scope="col">Job</th><th scope="col">Location</th><th scope="col">Yearly salary</th><th scope="col">Skills</th><th scope="col">Posted</th></tr></thead>
+      <tbody id="jobs"></tbody>
+    </table>
+  </div>
+  <button class="more" id="more" type="button">Show 50 more</button>
+  <p class="muted foot">Every job links to the original listing. Made with <a href="https://github.com/vladlox-creator/job-scraper">job-scraper</a>.</p>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+"use strict";
+const { summary, jobs } = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const PAGE = 50;
+let limit = PAGE;
+
+// Text from job sites is only ever added as text, never as HTML
+function add(parent, tag, text, className) {
+  const element = parent.appendChild(document.createElement(tag));
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+const number = value => value.toLocaleString("en-US");
+const day = text => new Date(text).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function salary(job) {
+  const low = job.salary_min, high = job.salary_max;
+  if (!low && !high) return "";
+  const range = low && high && low !== high ? `${number(low)}\u2013${number(high)}` : number(low || high);
+  return `${range} ${job.currency || ""}`.trim();
+}
+
+function matches(job) {
+  const words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = `${job.title} ${job.company} ${job.location} ${job.skills}`.toLowerCase();
+  return words.every(word => text.includes(word))
+    && (!$("skill").value || job.skills.split(", ").includes($("skill").value))
+    && (!$("source").value || job.source === $("source").value)
+    && (!$("remote").checked || job.remote)
+    && (!$("paid").checked || job.salary_min || job.salary_max);
+}
+
+function show() {
+  const found = jobs.filter(matches);
+  $("found").textContent = found.length
+    ? `${number(found.length)} of ${number(jobs.length)} jobs, newest first`
+    : "No jobs match these filters";
+  $("jobs").replaceChildren();
+  for (const job of found.slice(0, limit)) {
+    const row = add($("jobs"), "tr");
+    const cell = add(row, "td");
+    const link = add(cell, "a", job.title);
+    if (job.url.startsWith("https://")) link.href = job.url;
+    add(cell, "div", [job.company, job.source].filter(Boolean).join(" \u00b7 "), "muted");
+    add(row, "td", job.location + (job.remote && !/remote/i.test(job.location) ? " (remote)" : "")).dataset.name = "Location";
+    add(row, "td", salary(job)).dataset.name = "Salary";
+    add(row, "td", job.skills).dataset.name = "Skills";
+    add(row, "td", day(job.posted_at)).dataset.name = "Posted";
+  }
+  $("more").hidden = found.length <= limit;
+  for (const button of $("skills").querySelectorAll("button"))
+    button.setAttribute("aria-pressed", String(button.value === $("skill").value));
+}
+function update() { limit = PAGE; show(); }
+
+for (const [name, value] of [["IT jobs", summary.jobs], ["Remote", summary.remote], ["With a yearly salary", summary.with_salary]]) {
+  const tile = add($("tiles"), "div");
+  add(tile, "dt", name);
+  add(tile, "dd", number(value));
+}
+const newest = jobs.length ? jobs[0].posted_at : null;
+$("when").textContent = newest ? `Newest listing: ${day(newest)}` : "";
+$("skills-note").textContent = `Out of ${number(summary.with_skill)} jobs that name a skill. Choose one to filter the list.`;
+const most = summary.skills.length ? summary.skills[0][1] : 1;
+for (const [name, count] of summary.skills) {
+  const button = add(add($("skills"), "li"), "button");
+  button.type = "button";
+  button.value = name;
+  add(button, "span", name, "name");
+  const track = add(button, "span", undefined, "track");
+  add(track, "span", undefined, "bar").style.width = `calc((100% - 3.5em) * ${count / most})`;
+  add(track, "span", number(count), "count");
+  button.addEventListener("click", () => {
+    $("skill").value = $("skill").value === name ? "" : name;
+    update();
+  });
+}
+for (const [currency, middle, count] of summary.salaries) {
+  const row = add($("salaries"), "tr");
+  add(row, "th", currency).scope = "row";
+  add(row, "td", number(middle), "number");
+  add(row, "td", number(count), "number");
+}
+$("salary-panel").hidden = !summary.salaries.length;
+for (const [name, count] of summary.sources) {
+  const row = add($("sources"), "tr");
+  add(row, "th", name).scope = "row";
+  add(row, "td", number(count), "number");
+  add($("source"), "option", name).value = name;
+}
+const allSkills = new Set(jobs.flatMap(job => job.skills.split(", ").filter(Boolean)));
+for (const name of [...allSkills].sort((a, b) => a.localeCompare(b))) add($("skill"), "option", name).value = name;
+$("filters").addEventListener("input", update);
+$("filters").addEventListener("submit", event => event.preventDefault());
+$("more").addEventListener("click", () => { limit += PAGE; show(); });
+show();
+</script>
+</body>
+</html>

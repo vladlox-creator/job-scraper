@@ -1,0 +1,58 @@
+{
+ "nextCursor": null,
+ "jobs": [
+  {
+   "id": 171019,
+   "url": "https://jobicy.com/jobs/171019-field-journeyman-site-acceptance-technician",
+   "jobTitle": "Field Journeyman Site Acceptance Technician",
+   "companyName": "Crusoe",
+   "jobIndustry": [
+    "QA & Testing"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "USA",
+   "pubDate": "2026-12-24T02:56:26+00:00",
+   "salaryMin": 51,
+   "salaryMax": 51,
+   "salaryCurrency": "USD",
+   "salaryPeriod": "hourly",
+   "jobDescription": "<p>We use Python &amp; Docker.</p>"
+  },
+  {
+   "id": 171240,
+   "url": "https://jobicy.com/jobs/171240-senior-software-engineer-43",
+   "jobTitle": "Senior Software Engineer",
+   "companyName": "Tremendous",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "LATAM,  Canada,  USA",
+   "pubDate": "2026-12-24T17:12:54+00:00",
+   "salaryMin": 100000,
+   "salaryMax": 200000,
+   "salaryCurrency": "USD",
+   "salaryPeriod": "yearly",
+   "jobDescription": "<p>We use Python &amp; Docker.</p>"
+  },
+  {
+   "id": 171238,
+   "url": "https://jobicy.com/jobs/171238-staff-software-engineer-backend-5",
+   "jobTitle": "Staff Software Engineer, Backend",
+   "companyName": "VTEX",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Brazil",
+   "pubDate": "2026-12-24T17:11:45+00:00",
+   "jobDescription": "<p>We use Python &amp; Docker.</p>"
+  }
+ ]
+}
