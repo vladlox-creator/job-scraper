@@ -1,6 +1,6 @@
 """Collect job listings from five sites and save the IT ones to Excel, CSV and a web page.
 
-Run: python jobs.py [--remote] [--tag python] [--source Jobicy]
+Run: python jobs.py [--remote] [--tag python] [--source Jobicy] [--days 7]
 """
 import argparse
 import io
@@ -9,6 +9,7 @@ import sys
 import unicodedata
 from collections import Counter
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from statistics import median
 
 from export import save_csv, save_excel, save_html
@@ -95,11 +96,13 @@ def has_tag(job, tag):
     return re.search(rf"(?<![\w+#]){re.escape(tag)}(?![\w+#])", text, re.I)
 
 
-def choose(jobs, remote=False, tag=None, sources=None):
+def choose(jobs, remote=False, tag=None, sources=None, days=None):
     return [job for job in jobs
             if (job["remote"] or not remote)
             and (not tag or has_tag(job, tag))
-            and (not sources or job["source"] in sources)]
+            and (not sources or job["source"] in sources)
+            and (days is None
+                 or datetime.fromisoformat(job["posted_at"]) >= datetime.now(UTC) - timedelta(days=days))]
 
 
 def summarize(jobs):
@@ -139,6 +142,7 @@ def main():
     parser.add_argument("--tag", help="only jobs with this skill or word, for example python")
     parser.add_argument("--source", action="append", choices=SOURCES, metavar="NAME",
                         help=f"only this site, can be repeated: {', '.join(SOURCES)}")
+    parser.add_argument("--days", type=int, help="only jobs posted in the last DAYS days, for example 7")
     args = parser.parse_args()
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(errors="replace")  # a rare letter must not stop the program on Windows
@@ -150,7 +154,7 @@ def main():
     # python.org lists only Python jobs, so it needs no filter
     it_jobs = [job for job in saved if job["source"] == "python.org" or is_it(job["title"], job["tags"])]
     unique = drop_repeats(it_jobs)
-    jobs = choose(unique, args.remote, args.tag, args.source)
+    jobs = choose(unique, args.remote, args.tag, args.source, args.days)
     print(f"Database: {len(saved)} jobs")
     print(f"Skipped: {len(saved) - len(it_jobs)} not IT, {len(it_jobs) - len(unique)} repeated, "
           f"{len(unique) - len(jobs)} by your filters")

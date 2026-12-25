@@ -5,6 +5,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -134,6 +135,12 @@ def test_choose(job):
     assert choose(rows, tag="JAVA") == [java]  # not JavaScript
     assert choose(rows, tag="c++") == [cpp]
     assert choose(rows, sources=["B"]) == [cpp]
+
+    now = datetime.now(UTC)
+    old = job(posted_at=(now - timedelta(days=8)).isoformat())
+    new = job(posted_at=(now - timedelta(days=6)).isoformat())
+    assert choose([old, new], days=7) == [new]
+    assert choose([old, new]) == [old, new]  # without --days the old one stays
 
 
 def test_summary_and_report(job):

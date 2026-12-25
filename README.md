@@ -70,6 +70,7 @@ pip install -r requirements.txt
 python jobs.py                          # all IT jobs
 python jobs.py --remote --tag python    # only remote jobs that need Python
 python jobs.py --source Jobicy          # only one site
+python jobs.py --days 7                 # only jobs from the last 7 days
 ```
 
 Tests need no internet: `pip install -r requirements-dev.txt`, then `python -m pytest`.
