@@ -103,6 +103,15 @@ def test_skill_with_the_name_of_the_employer():
     ("$140,000 \u2014 $192,500 CAD", (140000, 192500, "CAD")),
     ("CAN base pay range per year: $145,000 - $205,000", (145000, 205000, "CAD")),
     ("US employees: $200,700 \u2014 $250,900 USD Canadian employees", (200700, 250900, "USD")),
+    # one amount
+    ("For this role, we're hiring at our level P4 ($186,000/year). Level is", (186000, 186000, "USD")),
+    ("Compensation : Salary: 90,000 AUD Competitive Equity Package", (90000, 90000, "AUD")),
+    ("Salary: \u20ac48,000 base Location: Remote", (48000, 48000, "EUR")),
+    ("The starting salary for this position is $114,900. We set", (114900, 114900, "USD")),
+    ("Compensation: \u00a3120k base salary plus equity", (120000, 120000, "GBP")),
+    ("We offer a salary of $65,000 USD per year, with", (65000, 65000, "USD")),
+    ("\u20ac20,000 per year for tools. Salary: \u20ac70,000", (70000, 70000, "EUR")),  # the first one is a budget
+    ("Salary: $90,000 in Ohio. In New York $100,000 - $120,000", (100000, 120000, "USD")),  # a range goes first
 ])
 def test_salary_is_found(text, salary):
     assert find_salary(text) == salary
@@ -113,6 +122,12 @@ def test_salary_is_found(text, salary):
     "\u20ac30,000 - \u20ac40,000 per month", "$26 \u2014 $32 USD",
     "is $12,500 - $20,800 USD based on location and experience level per month",
     "\u20ac20,000 per year to spend on tools", "some experts are making $250k+ per year",  # not the pay for this job
+    "a good salary and \u20ac20,000 per year to spend on tools", "Compensation: $20,000 signing bonus",
+    "you get early stage equity. Compensation : \u20ac150k\u2013\u20ac215k/yr inc equity", "Annual on target compensation: $340k",
+    "Salary: Up to \u00a3130,000", "salary from $108,253.00/year in our lowest market", "Salary: $220,000+",
+    "The national minimum salary is $140,000 a year",
+    "Compensation: \u00a3139K \u2022 Offers Equity \u2022 Starting from \u00a3139K",
+    "Salary: $12,000 USD per month", "Salary: $45 an hour", "Salary: 90,000", "Salary: $242,000 - $ per year",
     "$95 - $120 an hour",
     "On-target earnings (OTE) $197,500 \u2014 $237,000",  # needs sales to reach it
     "we raised $20-30k", "a signing bonus of $10,000 - $20,000", "a $100M Series B at a $1.35B valuation",

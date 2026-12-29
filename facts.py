@@ -170,6 +170,20 @@ SALARY = re.compile(
     r"(?:\s?(?:/|per )\s?year)?"
     r"\s?(?:-|\u2013|\u2014|to|and|tot|en|bis|und)\s?"
     rf"(?:{CURRENCY})?\s?(?P<high>{AMOUNT}){CENTS}\s?(?P<high_k>k)?(?!\d|[.,]\d)\s?(?P<after>{CURRENCY})?", re.I)
+# One amount: "Salary: €48,000", "($186,000/year)"
+ONE_AMOUNT = re.compile(
+    rf"(?P<before>{CURRENCY})?\s?(?P<low>{AMOUNT}){CENTS}\s?(?P<low_k>k)?(?!\d|[.,]\d)\s?(?P<after>{CURRENCY})?", re.I)
+PAY_LABEL = re.compile(r"(salary|base pay|compensation)( for this (role|position))?( is|\s?:)\s?$", re.I)
+ABOUT_PAY = re.compile(r"salary|base pay|compensation|for this (role|position)", re.I)
+EACH_YEAR = re.compile(r"^\s?(/|per |a )\s?(year|yr|annum)\b|^\s?(annually|p\.a\.)", re.I)
+# "up to £130,000", "from $108,000", "$220,000+" and one end of a range are not the exact pay
+NOT_EXACT_BEFORE = re.compile(
+    r"\bminimum\b|\b(from|to|over|than|least|about|around|approximately|average|at|ca\.?)\W*$"
+    r"|[-\u2013\u2014]\s?$", re.I)
+NOT_EXACT_AFTER = re.compile(
+    r"^\+|^\s?(-|\u2013|\u2014|to\b|or more|and (up|above))|^.{0,30}\bfrom\b"
+    rf"|^\s?({CURRENCY})\s?\d", re.I)
+SIDE_MONEY = re.compile(r"^[^+,.&(]{0,30}\b(bonus|budget|stipend|allowance|commission|spend)\b", re.I)
 SALES_TARGET = re.compile(r"\bote\b|on.target", re.I)
 NOT_PAY = re.compile(r"bonus|budget|equity|funding|revenue|raised|stipend|commission", re.I)
 PAY = re.compile(r"salary|\b(pay|wage|compensation)\b.{0,30}range|base pay", re.I)
@@ -243,7 +257,7 @@ def which_dollar(words):
 
 def which_currency(match, words):
     """Return the code of the currency of a pay range. The words around it help with a bare "$"."""
-    signs = [sign.upper() for sign in (match["after"], match["middle"], match["before"]) if sign]
+    signs = [sign.upper() for sign in (match["after"], match.groupdict().get("middle"), match["before"]) if sign]
     for sign in signs:
         if sign.isalpha():  # "$100,000 - $120,000 CAD" is Canadian: a written code is more exact than a sign
             return sign
@@ -252,8 +266,27 @@ def which_currency(match, words):
     return which_dollar(words) if signs[-1] == "$" else CURRENCY_CODES[signs[-1]]
 
 
+def find_one_amount(text):
+    """Return (amount, amount, currency) if the text clearly says that one amount is the yearly pay."""
+    for match in ONE_AMOUNT.finditer(text):
+        before, after = text[max(0, match.start() - 70):match.start()], text[match.end():]
+        sentence = re.split(r"[.!?;\u2022]\s", before)[-1]
+        currency = which_currency(match, before + " " + after[:15])
+        amount = to_number(match["low"], match["low_k"])
+        # Two clear forms: a label right before the amount, or "per year" right after it
+        clear = PAY_LABEL.search(sentence) or (ABOUT_PAY.search(sentence) and EACH_YEAR.search(after))
+        doubts = (NOT_PAY.search(sentence), SALES_TARGET.search(sentence + after[:15]), SIDE_MONEY.search(after),
+                  NOT_EXACT_BEFORE.search(sentence), NOT_EXACT_AFTER.search(after), OTHER_PERIOD.search(after))
+        if clear and currency and yearly(amount) and not any(doubts):
+            return amount, amount, currency
+    return None, None, None
+
+
 def find_salary(text):
-    """Return (lowest, highest, currency) of the first yearly pay range, or three Nones."""
+    """Return (lowest, highest, currency) of the first yearly pay range.
+
+    Without a range, look for one clear amount. If there is none too, return three Nones.
+    """
     for match in SALARY.finditer(text):
         before, after = text[max(0, match.start() - 70):match.start()], text[match.end():]
         currency = which_currency(match, before + " " + after[:15])
@@ -266,4 +299,4 @@ def find_salary(text):
         low, high = to_number(match["low"], thousands), to_number(match["high"], thousands)
         if low <= high <= low * 4:  # a wider "range" is probably two different numbers
             return low, high, currency
-    return None, None, None
+    return find_one_amount(text)
