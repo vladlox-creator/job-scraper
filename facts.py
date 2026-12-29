@@ -23,7 +23,8 @@ IT_WORDS = any_of(
     r"\b(ios|android|mobile|web|application|product|platform|integration|solutions?|forward deployed"
     r"|infrastructure|network|linux|firmware|(embedded )?systems?|embedded|compiler|algorithm|autonomy"
     r"|qa|test automation|reliability|recovery|support|access management|research|automation|agent|agentic"
-    r"|staff) (platform )?engineer(?!ing)",
+    r"|staff|system performance|monitoring|native apps?|perception( modell?ing)?|embedded systems test)"
+    r" (platform )?engineer(?!ing)|\bengineer \(product\)|\bfde\b",
     r"(solutions?|technical|principal|enterprise|system|platform) architect",
     # data and AI
     r"\bdata\b.*(engineer|scien|analy|platform|architect)", r"(engineer|analy).*\bdata\b",
@@ -35,7 +36,7 @@ IT_WORDS = any_of(
     r"\bsre\b|site reliability|release engineering", r"systems? admin|sys.?admin|\bdba\b|database",
     r"network operations|data center technician",
     # security
-    r"cyber|secops|information security",
+    r"cyber|secops|\bsiem\b|information security",
     r"security (engineer|architect|expert|operations?|platform|lead|spe[cz]ialist|officer|analyst|researcher)",
     r"\bred team\b|it.sicherheit",
     r"threat (detection|intelligence|emulation|hunt)", r"incident (response|and security)",
