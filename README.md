@@ -95,7 +95,7 @@ I read 19 open-source scrapers before this version. [What I learned from them, a
 ## Limits
 
 - The IT filter reads the title and the category that a site gives the job, so it misses about one IT job in twelve. The word lists are at the top of `facts.py`
-- If a job has different salaries for several levels or places, only the first range is used
+- If a job has different salaries for several levels or places, only the first range is used. A single amount is not read, because in a test 2 of 5 were not the pay for the job
 - Arbeitnow is read two pages deep, which is only its newest jobs
 - On Remote OK, Arbeitnow and Jobicy, a job with `still_listed` = FALSE can be open or closed. The program does not open every link to find out
 

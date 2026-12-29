@@ -136,14 +136,15 @@ AMOUNT = r"(\d{2,3}[.,\u00a0 ]\d{3}|\d{5,6}|\d{2,3}(?= ?[-\u2013\u2014] ?\W?\d{2
 CURRENCY = r"(?:US|CA|AU|NZ|C|A)?\$|[\u20ac\u00a3]|USD|EUR|GBP|CAD|AUD|NZD|SGD|CHF|PLN"
 # "$120,000 - $150,000", "between 90.000 EUR and 105.000 EUR", "£35-45k", "€107K – €160K"
 SALARY = re.compile(
-    rf"(?P<before>{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k1>k)?\s?(?P<middle>{CURRENCY})?"
+    rf"(?P<before>{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k1>k)?\s?(?P<middle>{CURRENCY})?(?:\s?(?:/|per )\s?year)?"
     r"\s?(?:-|\u2013|\u2014|to|and|tot|en|bis|und)\s?"
     rf"(?:{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k2>k)?(?!\d|[.,]\d)\s?(?P<after>{CURRENCY})?", re.I)
 SALES_TARGET = re.compile(r"\bote\b|on.target", re.I)
 NOT_PAY = re.compile(r"bonus|budget|equity|funding|revenue|raised|stipend|commission", re.I)
 PAY = re.compile(r"salary|\b(pay|wage|compensation)\b.{0,30}range|base pay", re.I)
 OTHER_PERIOD = re.compile(
-    r"^.{0,25}?\b(hour|hourly|hr|month|monthly|week|day|maand|monat|mois|uur|stunde)\b", re.I)
+    r"^.{0,25}?\b(hour|hourly|hr|month|monthly|week|day|maand|monat|mois|uur|stunde)\b"
+    r"|^[^.\d$\u20ac\u00a3]{0,80}\bper (hour|month|week|day)\b", re.I)  # further away, but about the same range
 CURRENCY_CODES = {"$": "USD", "US$": "USD", "CA$": "CAD", "C$": "CAD", "AU$": "AUD", "A$": "AUD",
                   "NZ$": "NZD", "\u20ac": "EUR", "\u00a3": "GBP"}
 

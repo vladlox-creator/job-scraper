@@ -95,6 +95,7 @@ def test_skill_with_the_name_of_the_employer():
     ("van \u20ac60.128 tot \u20ac75.160 op jaarbasis", (60128, 75160, "EUR")),
     ("$165,000-189,000 401(k) with company match", (165000, 189000, "USD")),
     ("eligible for bonus and equity. Pay Range $232,000 \u2014 $290,000 USD", (232000, 290000, "USD")),
+    ("Salary: $167,149/year \u2013 $190,000.00/year", (167149, 190000, "USD")),
     # a "$" can be Canadian
     ("$140,000 \u2014 $192,500 CAD", (140000, 192500, "CAD")),
     ("CAN base pay range per year: $145,000 - $205,000", (145000, 205000, "CAD")),
@@ -106,7 +107,10 @@ def test_salary_is_found(text, salary):
 
 @pytest.mark.parametrize("text", [
     "tussen \u20ac3.800 en \u20ac4.500 bruto per maand",  # monthly
-    "\u20ac30,000 - \u20ac40,000 per month", "$26 \u2014 $32 USD", "$95 - $120 an hour",
+    "\u20ac30,000 - \u20ac40,000 per month", "$26 \u2014 $32 USD",
+    "is $12,500 - $20,800 USD based on location and experience level per month",
+    "\u20ac20,000 per year to spend on tools", "some experts are making $250k+ per year",  # not the pay for this job
+    "$95 - $120 an hour",
     "On-target earnings (OTE) $197,500 \u2014 $237,000",  # needs sales to reach it
     "we raised $20-30k", "a signing bonus of $10,000 - $20,000", "a $100M Series B at a $1.35B valuation",
     "20000 - 30000 users", "between 2024 and 2026", "$10,000 - $900,000", "",
