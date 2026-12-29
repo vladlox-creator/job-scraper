@@ -23,47 +23,56 @@ FULL_LISTS = {"We Work Remotely", "python.org"}
 ENOUGH_SALARIES = 10  # a median of fewer salaries says nothing
 
 
-def collect(db, sources):
-    """Save every page at once, so a later error does not lose it. Return failed sources."""
-    failed = []
-    for name, (load_pages, parse) in sources.items():
-        before, usual = count_jobs(db, name), usual_count(db, name)
-        ids, problems, half_empty, error, started = set(), [], 0, None, now()
+def read_page(page, parse):
+    """Return the jobs of one page, and what was wrong with the listings that cannot be read."""
+    jobs, problems = [], []
+    for listing in page:
         try:
-            for page in load_pages():
-                jobs = []
-                for listing in page:
-                    try:
-                        jobs.append(parse(listing))
-                    except (AttributeError, KeyError, OverflowError, TypeError, ValueError) as problem:
-                        problems.append(repr(problem))  # one bad listing must not stop the others
-                save_jobs(db, jobs, started)
-                ids.update(job["id"] for job in jobs)  # some sites repeat a job on the next page
-                half_empty += sum(not (job["company"] and job["location"]) for job in jobs)
-            if len(ids) <= len(problems):
-                raise ValueError("most listings cannot be read, the site may have changed"
-                                 + (f": {problems[0]}" if problems else ""))
-        except Exception as problem:
-            error = repr(problem)
-            failed.append(name)
-        found = len(ids)
-        save_run(db, name, found, len(problems), error)
-
-        print(f"{name}: {found} found, {count_jobs(db, name) - before} new"
-              + (f", FAILED: {error}" if error else ""))
-        if not error:
-            if problems:
-                print(f"  Warning: skipped {len(problems)} broken, the first: {problems[0]}")
-            if usual and found < usual / 2:
-                print(f"  Warning: usually it gives about {usual:.0f}")
-            else:
-                mark_gone(db, name, started)
-            if half_empty > found / 4:
-                print(f"  Warning: {half_empty} have no company or no location")
-    return failed
+            jobs.append(parse(listing))
+        except (AttributeError, KeyError, OverflowError, TypeError, ValueError) as problem:
+            problems.append(repr(problem))  # one bad listing must not stop the others
+    return jobs, problems
 
 
-def simple(text):
+def read_source(db, name, load_pages, parse):
+    """Save the jobs of one site and print how it went. Return False if the site failed."""
+    before, usual, started = count_jobs(db, name), usual_count(db, name), now()
+    ids, problems, half_empty, error = set(), [], 0, None
+    try:
+        for page in load_pages():
+            jobs, broken = read_page(page, parse)
+            save_jobs(db, jobs, started)  # every page at once, so a later error does not lose it
+            problems += broken
+            ids.update(job["id"] for job in jobs)  # some sites repeat a job on the next page
+            half_empty += sum(not (job["company"] and job["location"]) for job in jobs)
+        if len(ids) <= len(problems):
+            raise ValueError("most listings cannot be read, the site may have changed"
+                             + (f": {problems[0]}" if problems else ""))
+    except Exception as problem:  # whatever happens, the other sites still get their turn
+        error = repr(problem)
+    found = len(ids)
+    save_run(db, name, found, len(problems), error)
+
+    print(f"{name}: {found} found, {count_jobs(db, name) - before} new" + (f", FAILED: {error}" if error else ""))
+    if error:
+        return False
+    if problems:
+        print(f"  Warning: skipped {len(problems)} broken, the first: {problems[0]}")
+    if usual and found < usual / 2:
+        print(f"  Warning: usually it gives about {usual:.0f}")
+    else:
+        mark_gone(db, name, started)
+    if half_empty > found / 4:
+        print(f"  Warning: {half_empty} have no company or no location")
+    return True
+
+
+def collect(db, sources):
+    """Read all sites. Return the names of the ones that failed."""
+    return [name for name, (load_pages, parse) in sources.items() if not read_source(db, name, load_pages, parse)]
+
+
+def simplify(text):
     """Make texts comparable: "Développeur (m/w/d)" and "developpeur" become the same."""
     text = unicodedata.normalize("NFKD", text.casefold())
     text = "".join(letter for letter in text if not unicodedata.combining(letter))
@@ -72,7 +81,7 @@ def simple(text):
 
 
 def simple_company(name):
-    return re.sub(r" (inc|llc|ltd|limited|gmbh|ag|se|bv|corp|corporation|co)$", "", simple(name))
+    return re.sub(r" (inc|llc|ltd|limited|gmbh|ag|se|bv|corp|corporation|co)$", "", simplify(name))
 
 
 def drop_repeats(jobs):
@@ -83,8 +92,8 @@ def drop_repeats(jobs):
     """
     kept, places, first_source = [], set(), {}
     for job in sorted(jobs, key=lambda job: not job["salary_min"]):
-        name = (simple(job["title"]), simple_company(job["company"]))
-        place = (*name, simple(job["location"]))
+        name = (simplify(job["title"]), simple_company(job["company"]))
+        place = (*name, simplify(job["location"]))
         if job["company"]:
             if place in places:
                 continue

@@ -13,46 +13,71 @@ def any_of(*patterns):
     return re.compile("|".join(patterns), re.I)
 
 
+# These words before "engineer": "Android Engineer", "Agent Platform Engineer"
+KINDS_OF_ENGINEER = (
+    "access management", "agent", "agentic", "algorithm", "android", "application", "automation", "autonomy",
+    "compiler", "embedded", "embedded systems test", "firmware", "forward deployed", "infrastructure", "integration",
+    "ios", "linux", "mobile", "monitoring", "native apps?", "network", "perception", "perception modell?ing",
+    "platform", "product", "qa", "recovery", "reliability", "research", "solutions?", "staff", "support",
+    "system performance", "(embedded )?systems?", "test automation", "web",
+)
 # A title is IT if it has one of these words...
 # Word lists miss some titles, extend them when a wrong row shows up
 IT_WORDS = any_of(
     # programming
-    r"software(?! asset| factory|valid)", r"developer|programmer|entwickler|d\u00e9veloppeur",
-    r"front.?end|back.?end|full.?stack", r"\bjava\b|\bpython\b|\bgolang\b|\bc\+\+",
-    # which kind of engineer
-    r"\b(ios|android|mobile|web|application|product|platform|integration|solutions?|forward deployed"
-    r"|infrastructure|network|linux|firmware|(embedded )?systems?|embedded|compiler|algorithm|autonomy"
-    r"|qa|test automation|reliability|recovery|support|access management|research|automation|agent|agentic"
-    r"|staff|system performance|monitoring|native apps?|perception( modell?ing)?|embedded systems test)"
-    r" (platform )?engineer(?!ing)|\bengineer \(product\)|\bfde\b",
+    r"software(?! asset| factory|valid)",
+    r"developer|programmer|entwickler|d\u00e9veloppeur",
+    r"front.?end|back.?end|full.?stack",
+    r"\bjava\b|\bpython\b|\bgolang\b|\bc\+\+",
+    # engineers and architects
+    rf"\b({'|'.join(KINDS_OF_ENGINEER)}) (platform )?engineer(?!ing)",
+    r"\bengineer \(product\)",
+    r"\bfde\b",  # forward deployed engineer
     r"(solutions?|technical|principal|enterprise|system|platform) architect",
-    # data and AI
-    r"\bdata\b.*(engineer|scien|analy|platform|architect)", r"(engineer|analy).*\bdata\b",
-    r"\bdata (lead|migration|quality)|\bvp data\b|donn\u00e9es", r"analytics engineer|decision scientist|databricks",
-    r"machine learning|deep learning|\bml\b|\bllms?\b", r"\bai\b.*(engineer|architect|developer|consultant)",
-    r"(applied|\bai) (research )?scientist|prompt (engineer|designer)",
+    # data
+    r"\bdata\b.*(engineer|scien|analy|platform|architect)",
+    r"(engineer|analy).*\bdata\b",
+    r"\bdata (lead|migration|quality)",
+    r"\bvp data\b",
+    r"donn\u00e9es",  # French for data
+    r"analytics engineer|decision scientist",
+    r"databricks",
+    # AI
+    r"machine learning|deep learning|\bml\b|\bllms?\b",
+    r"\bai\b.*(engineer|architect|developer|consultant)",
+    r"(applied|\bai) (research )?scientist",
+    r"prompt (engineer|designer)",
     # cloud and operations
-    r"\bcloud\b|\baws\b|\bkubernetes\b|\blinux\b|openshift|gitlab", r"dev(sec)?ops|mlops|devx|tech.?ops|observability",
-    r"\bsre\b|site reliability|release engineering", r"systems? admin|sys.?admin|\bdba\b|database",
+    r"\bcloud\b|\baws\b|\bkubernetes\b|openshift",
+    r"\blinux\b|gitlab",
+    r"dev(sec)?ops|mlops|devx|tech.?ops|observability",
+    r"\bsre\b|site reliability|release engineering",
+    r"systems? admin|sys.?admin|systemadministrat",
+    r"\bdba\b|database",
     r"network operations|data center technician",
     # security
-    r"cyber|secops|\bsiem\b|information security",
+    r"cyber|secops|\bsiem\b|\bred team\b",
+    r"information security|informationssicherheit|it.sicherheit",
     r"security (engineer|architect|expert|operations?|platform|lead|spe[cz]ialist|officer|analyst|researcher)",
-    r"\bred team\b|it.sicherheit",
-    r"threat (detection|intelligence|emulation|hunt)", r"incident (response|and security)",
+    r"threat (detection|intelligence|emulation|hunt)",
+    r"incident (response|and security)",
     # testing, design, support
-    r"\bqa\b|\bsdet\b|test automation", r"\bu[ix]\b", r"service desk|help.?desk|1st level|technical consultant",
+    r"\bqa\b|\bsdet\b|test automation",
+    r"\bu[ix]\b",
+    r"service desk|help.?desk|1st level|technical consultant",
     # business systems
     r"salesforce.*(administrator|technical)",
-    r"\bsap\b.*(consultant|architect|berater|engineer)|\berp\b|dynamics 365|\babacus\b",
+    r"\bsap\b.*(consultant|architect|berater|engineer)",
+    r"\berp\b|dynamics 365|\babacus\b",
     # "IT" itself
-    r"information technology|informati[kc]|informationssicherheit|systemadministrat",
+    r"information technology|informati[kc]",
     r"\bit.(infra|system|project|projekt)",
     r"\b(it|ict)\b.*(engineer|architect|consultant|spe[cz]ialist|technician|administrator|support|operations"
     r"|security|lead)",
     # leading an IT team
-    r"engineering (manager|director|lead)", r"\btech lead\b|\bsw team|scrum master|member of technical staff",
+    r"engineering (manager|director|lead)",
     r"(head|director|vp|vice president|manager),? (of )?(software |platform |data )?engineering",
+    r"\btech lead\b|\bsw team|scrum master|member of technical staff",
     r"technical program manager|competence center (ai|ki)\b",
     r"chief technology officer|\bcto\b(?! office|-)",
 )
@@ -130,16 +155,21 @@ def whole_word(pattern):
     return re.compile(rf"(?<![\w+#])(?:{pattern})(?![\w+#])")
 
 
-TECHNOLOGIES = {name: whole_word(pattern) for name, pattern in TECHNOLOGIES.items()}
-TOPICS = {name: whole_word(pattern) for name, pattern in TOPICS.items()}
+FIND_TECHNOLOGY = {name: whole_word(pattern) for name, pattern in TECHNOLOGIES.items()}
+FIND_TOPIC = {name: whole_word(pattern) for name, pattern in TOPICS.items()}
 
-AMOUNT = r"(\d{2,3}[.,\u00a0 ]\d{3}|\d{5,6}|\d{2,3}(?= ?[-\u2013\u2014] ?\W?\d{2,3} ?k)|\d{2,3}(?= ?k))"
+AMOUNT = (r"\d{2,3}[.,\u00a0 ]\d{3}"  # 120,000 or 90.000 or 90 000
+          r"|\d{5,6}"  # 120000
+          r"|\d{2,3}(?= ?[-\u2013\u2014] ?\W?\d{2,3} ?k)"  # the 35 in 35-45k
+          r"|\d{2,3}(?= ?k)")  # 45k
+CENTS = r"(?:[.,]\d\d)?"
 CURRENCY = r"(?:US|CA|AU|NZ|C|A)?\$|[\u20ac\u00a3]|USD|EUR|GBP|CAD|AUD|NZD|SGD|CHF|PLN"
 # "$120,000 - $150,000", "between 90.000 EUR and 105.000 EUR", "£35-45k", "€107K – €160K"
 SALARY = re.compile(
-    rf"(?P<before>{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k1>k)?\s?(?P<middle>{CURRENCY})?(?:\s?(?:/|per )\s?year)?"
+    rf"(?P<before>{CURRENCY})?\s?(?P<low>{AMOUNT}){CENTS}\s?(?P<low_k>k)?\s?(?P<middle>{CURRENCY})?"
+    r"(?:\s?(?:/|per )\s?year)?"
     r"\s?(?:-|\u2013|\u2014|to|and|tot|en|bis|und)\s?"
-    rf"(?:{CURRENCY})?\s?{AMOUNT}(?:[.,]\d\d)?\s?(?P<k2>k)?(?!\d|[.,]\d)\s?(?P<after>{CURRENCY})?", re.I)
+    rf"(?:{CURRENCY})?\s?(?P<high>{AMOUNT}){CENTS}\s?(?P<high_k>k)?(?!\d|[.,]\d)\s?(?P<after>{CURRENCY})?", re.I)
 SALES_TARGET = re.compile(r"\bote\b|on.target", re.I)
 NOT_PAY = re.compile(r"bonus|budget|equity|funding|revenue|raised|stipend|commission", re.I)
 PAY = re.compile(r"salary|\b(pay|wage|compensation)\b.{0,30}range|base pay", re.I)
@@ -188,9 +218,9 @@ def find_skills(title, tags, text="", company=""):
     # tags are often written in small letters, so also try them with a capital
     named = f"{short}, {', '.join(tag.strip().capitalize() for tag in tags.split(','))}, {text}"
     # "At Snowflake, we build..." names the employer, so there the title or tags must confirm it
-    return ([name for name, pattern in TECHNOLOGIES.items()
+    return ([name for name, pattern in FIND_TECHNOLOGY.items()
              if pattern.search(named) and (not pattern.search(company) or pattern.search(short))]
-            + [name for name, pattern in TOPICS.items() if pattern.search(short)])
+            + [name for name, pattern in FIND_TOPIC.items() if pattern.search(short)])
 
 
 def yearly(salary):
@@ -211,21 +241,29 @@ def which_dollar(words):
     return "USD"
 
 
+def which_currency(match, words):
+    """Return the code of the currency of a pay range. The words around it help with a bare "$"."""
+    signs = [sign.upper() for sign in (match["after"], match["middle"], match["before"]) if sign]
+    for sign in signs:
+        if sign.isalpha():  # "$100,000 - $120,000 CAD" is Canadian: a written code is more exact than a sign
+            return sign
+    if not signs:
+        return None
+    return which_dollar(words) if signs[-1] == "$" else CURRENCY_CODES[signs[-1]]
+
+
 def find_salary(text):
     """Return (lowest, highest, currency) of the first yearly pay range, or three Nones."""
     for match in SALARY.finditer(text):
-        signs = [sign.upper() for sign in (match["after"], match["middle"], match["before"]) if sign]
-        # "$100,000 - $120,000 CAD" is Canadian: a written code is more exact than a sign
-        currency = next((sign for sign in signs if sign.isalpha()), signs[-1] if signs else None)
         before, after = text[max(0, match.start() - 70):match.start()], text[match.end():]
+        currency = which_currency(match, before + " " + after[:15])
         if not currency or SALES_TARGET.search(before) or OTHER_PERIOD.search(after):
             continue
         # "eligible for a bonus. Pay range $90,000 - $99,000" is pay, "bonus $20,000 - $30,000" is not
         if NOT_PAY.search(before) and not PAY.search(before):
             continue
-        thousands = match["k1"] or match["k2"]
-        low, high = to_number(match[2], thousands), to_number(match[5], thousands)
+        thousands = match["low_k"] or match["high_k"]
+        low, high = to_number(match["low"], thousands), to_number(match["high"], thousands)
         if low <= high <= low * 4:  # a wider "range" is probably two different numbers
-            return low, high, CURRENCY_CODES.get(currency, currency) if currency != "$" else (
-                which_dollar(before + " " + after[:15]))
+            return low, high, currency
     return None, None, None

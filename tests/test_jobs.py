@@ -14,7 +14,7 @@ from openpyxl import load_workbook
 
 import jobs
 from export import excel_safe, save_csv, save_excel, save_html
-from jobs import choose, collect, drop_repeats, report, simple, summarize
+from jobs import choose, collect, drop_repeats, report, simplify, summarize
 from storage import FIELDS, load_jobs, open_db, save_jobs
 
 ROOT = Path(__file__).parents[1]
@@ -125,9 +125,9 @@ def test_warnings_about_strange_results(db, job, capsys):
 
 
 def test_simple():
-    assert simple("D\u00e9veloppeur (H/F)") == simple("developpeur")
-    assert simple("Engineer (m/w/d)") == simple("engineer (f/m/x)") == "engineer"
-    assert simple("C++ Dev") != simple("C# Dev")
+    assert simplify("D\u00e9veloppeur (H/F)") == simplify("developpeur")
+    assert simplify("Engineer (m/w/d)") == simplify("engineer (f/m/x)") == "engineer"
+    assert simplify("C++ Dev") != simplify("C# Dev")
 
 
 def test_drop_repeats(job):
