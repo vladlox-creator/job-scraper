@@ -123,7 +123,8 @@ def test_salary_is_found(text, salary):
     "is $12,500 - $20,800 USD based on location and experience level per month",
     "\u20ac20,000 per year to spend on tools", "some experts are making $250k+ per year",  # not the pay for this job
     "a good salary and \u20ac20,000 per year to spend on tools", "Compensation: $20,000 signing bonus",
-    "you get early stage equity. Compensation : \u20ac150k\u2013\u20ac215k/yr inc equity", "Annual on target compensation: $340k",
+    "you get early stage equity. Compensation : \u20ac150k\u2013\u20ac215k/yr inc equity",
+    "Annual on target compensation: $340k",
     "Salary: Up to \u00a3130,000", "salary from $108,253.00/year in our lowest market", "Salary: $220,000+",
     "The national minimum salary is $140,000 a year",
     "Compensation: \u00a3139K \u2022 Offers Equity \u2022 Starting from \u00a3139K",
