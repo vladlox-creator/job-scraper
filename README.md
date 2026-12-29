@@ -12,43 +12,40 @@ Built by Vladislav with AI assistance.
 
 ## What it does
 
-- **Reads five sites:** three JSON APIs, RSS feeds and one HTML page, all brought to the same 16 columns
-- **Finds facts in the text:** 42 skills and yearly salaries with their currency. If something is unclear, the cell stays empty
-- **Leaves out closed jobs:** We Work Remotely and python.org show all their open jobs, so a job that is gone from there is closed. The other sites show only their newest jobs, so there the column `still_listed` says if a job was in the last run
-- **Keeps no duplicates:** neither between runs, nor when two sites list the same job
-- **Survives problems:** it tries again when a site is busy, skips a broken listing, and still saves the other sites if one is down
-- **Notices silent changes:** it warns when a site gives far fewer listings than usual, or listings without a company
-- **Is polite:** it obeys robots.txt, waits between visits, says who it is, and links every job to the original
-- **Is safe to open:** text from the sites can never run as a formula in Excel or as code in the web page
+- **One list from five sites.** Every job has the same 16 columns and a link to the original
+- **Skills and salaries as columns.** It finds 42 skills and yearly salaries in the texts. If something is unclear, the cell stays empty
+- **No repeats and fewer closed jobs.** A job that two sites list appears once. The column `still_listed` shows if a job was still on the site in the last run
+- **It keeps working when a site has problems.** If one site is down, the others are still saved. If a site suddenly gives far fewer jobs, you get a warning
+- **It respects the sites.** It obeys robots.txt, waits between visits and says who it is
 
 ## Example run
 
-24 December 2026, 24 seconds:
+29 December 2026, the first run, 24 seconds:
 
 ```
 Remote OK: 100 found, 100 new
-Arbeitnow: 561 found, 561 new
-Jobicy: 299 found, 299 new
-We Work Remotely: 534 found, 534 new
-python.org: 17 found, 17 new
-Database: 1511 jobs
-Skipped: 683 not IT, 19 repeated, 0 by your filters
-Saved 809 jobs to jobs.xlsx, jobs.csv and report.html
-Top skills, in 722 jobs that name one:
-  Python: 390
-  AWS: 258
-  Kubernetes: 190
+Arbeitnow: 600 found, 600 new
+Jobicy: 272 found, 272 new
+We Work Remotely: 447 found, 447 new
+python.org: 16 found, 16 new
+Database: 1435 jobs
+Skipped: 682 not IT, 0 closed, 22 repeated, 0 by your filters
+Saved 731 jobs to jobs.xlsx, jobs.csv and report.html
+Top skills, in 634 jobs that name one:
+  Python: 335
+  AWS: 234
+  Kubernetes: 174
   ...
-Yearly salary is given in 360 of 809 jobs
-  Median in USD: 208,750 (277 jobs)
-  Median in CAD: 162,125 (34 jobs)
-  Median in EUR: 100,000 (31 jobs)
-  Median in GBP: 89,500 (13 jobs)
+Yearly salary is given in 315 of 731 jobs
+  Median in USD: 210,000 (240 jobs)
+  Median in CAD: 162,125 (32 jobs)
+  Median in EUR: 80,750 (23 jobs)
+  Median in GBP: 145,000 (11 jobs)
 ```
 
 ## How accurate is it?
 
-Checked on real listings, [here is how](docs/research.md#how-the-results-were-checked):
+Checked on real listings on 24 December 2026, [here is how](docs/research.md#how-the-results-were-checked):
 
 | | Result |
 |---|---|
@@ -94,10 +91,10 @@ I read 19 open-source scrapers before this version. [What I learned from them, a
 
 ## Limits
 
-- The IT filter reads the title and the category that a site gives the job, so it misses about one IT job in twelve. The word lists are at the top of `facts.py`
+- The IT filter reads the title and the category that a site gives the job, so it misses about one IT job in twelve. You can add words: the lists are at the top of `facts.py`
 - If a job has different salaries for several levels or places, only the first range is used. A single amount is not read, because in a test 2 of 5 were not the pay for the job
 - Arbeitnow is read two pages deep, which is only its newest jobs
-- On Remote OK, Arbeitnow and Jobicy, a job with `still_listed` = FALSE can be open or closed. The program does not open every link to find out
+- We Work Remotely and python.org show all their open jobs, so a job that is gone from there is closed and left out. Remote OK, Arbeitnow and Jobicy show only their newest jobs: there, a job with `still_listed` = FALSE can be open or closed. The program does not open every link to find out
 
 ## Sources
 
