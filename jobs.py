@@ -15,8 +15,11 @@ from statistics import median
 from export import save_csv, save_excel, save_html
 from facts import is_it
 from sources import SOURCES
-from storage import count_jobs, load_jobs, open_db, save_jobs, save_run, usual_count
+from storage import count_jobs, load_jobs, mark_gone, now, open_db, save_jobs, save_run, usual_count
 
+# These sites show all their open jobs, so a job that is gone from the list is closed.
+# The other sites show only the newest jobs: an older one can still be open.
+FULL_LISTS = {"We Work Remotely", "python.org"}
 ENOUGH_SALARIES = 10  # a median of fewer salaries says nothing
 
 
@@ -25,7 +28,7 @@ def collect(db, sources):
     failed = []
     for name, (load_pages, parse) in sources.items():
         before, usual = count_jobs(db, name), usual_count(db, name)
-        ids, problems, half_empty, error = set(), [], 0, None
+        ids, problems, half_empty, error, started = set(), [], 0, None, now()
         try:
             for page in load_pages():
                 jobs = []
@@ -34,7 +37,7 @@ def collect(db, sources):
                         jobs.append(parse(listing))
                     except (AttributeError, KeyError, OverflowError, TypeError, ValueError) as problem:
                         problems.append(repr(problem))  # one bad listing must not stop the others
-                save_jobs(db, jobs)
+                save_jobs(db, jobs, started)
                 ids.update(job["id"] for job in jobs)  # some sites repeat a job on the next page
                 half_empty += sum(not (job["company"] and job["location"]) for job in jobs)
             if len(ids) <= len(problems):
@@ -53,6 +56,8 @@ def collect(db, sources):
                 print(f"  Warning: skipped {len(problems)} broken, the first: {problems[0]}")
             if usual and found < usual / 2:
                 print(f"  Warning: usually it gives about {usual:.0f}")
+            else:
+                mark_gone(db, name, started)
             if half_empty > found / 4:
                 print(f"  Warning: {half_empty} have no company or no location")
     return failed
@@ -153,10 +158,12 @@ def main():
         saved = load_jobs(db)
     # python.org lists only Python jobs, so it needs no filter
     it_jobs = [job for job in saved if job["source"] == "python.org" or is_it(job["title"], job["tags"])]
-    unique = drop_repeats(it_jobs)
+    open_jobs = [job for job in it_jobs if job["still_listed"] or job["source"] not in FULL_LISTS]
+    unique = drop_repeats(open_jobs)
     jobs = choose(unique, args.remote, args.tag, args.source, args.days)
     print(f"Database: {len(saved)} jobs")
-    print(f"Skipped: {len(saved) - len(it_jobs)} not IT, {len(it_jobs) - len(unique)} repeated, "
+    print(f"Skipped: {len(saved) - len(it_jobs)} not IT, {len(it_jobs) - len(open_jobs)} closed, "
+          f"{len(open_jobs) - len(unique)} repeated, "
           f"{len(unique) - len(jobs)} by your filters")
     summary = summarize(jobs)
     try:

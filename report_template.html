@@ -158,7 +158,7 @@ function show() {
     const cell = add(row, "td");
     const link = add(cell, "a", job.title);
     if (job.url.startsWith("https://")) link.href = job.url;
-    add(cell, "div", [job.company, job.source].filter(Boolean).join(" \u00b7 "), "muted");
+    add(cell, "div", [job.company, job.source, job.still_listed ? "" : "no longer in the newest jobs there"].filter(Boolean).join(" \u00b7 "), "muted");
     add(row, "td", job.location + (job.remote && !/remote/i.test(job.location) ? " (remote)" : "")).dataset.name = "Location";
     add(row, "td", salary(job)).dataset.name = "Salary";
     add(row, "td", job.skills).dataset.name = "Skills";

@@ -3,7 +3,7 @@ import sqlite3
 from datetime import UTC, datetime
 
 FIELDS = ["source", "id", "title", "company", "location", "remote", "salary_min", "salary_max",
-          "currency", "skills", "tags", "posted_at", "first_seen", "last_seen", "url"]
+          "currency", "skills", "tags", "posted_at", "first_seen", "last_seen", "still_listed", "url"]
 
 
 def now():
@@ -30,7 +30,13 @@ def save_jobs(db, jobs, time=None):
     with db:  # commit everything, or nothing if there is an error
         db.executemany(
             f"INSERT INTO jobs ({names}) VALUES ({values}) ON CONFLICT (source, id) DO UPDATE SET {updates}",
-            [{**job, "first_seen": time, "last_seen": time} for job in jobs])
+            [{**job, "first_seen": time, "last_seen": time, "still_listed": True} for job in jobs])
+
+
+def mark_gone(db, source, time):
+    """Mark the jobs that the site no longer lists. time is when the last good run of this site started."""
+    with db:
+        db.execute("UPDATE jobs SET still_listed = 0 WHERE source = ? AND last_seen < ?", [source, time])
 
 
 def count_jobs(db, source):
@@ -39,9 +45,10 @@ def count_jobs(db, source):
 
 def load_jobs(db):
     rows = db.execute("SELECT * FROM jobs ORDER BY posted_at DESC, source, id")
-    # SQLite stores True as 1, and rows from an older version have no skills
+    # SQLite stores True as 1. Rows from an older version have no skills and no still_listed
     return [{**{field: row[field] for field in FIELDS},
-             "remote": bool(row["remote"]), "skills": row["skills"] or ""} for row in rows]
+             "remote": bool(row["remote"]), "skills": row["skills"] or "",
+             "still_listed": row["still_listed"] != 0} for row in rows]
 
 
 def save_run(db, source, found, broken, error):

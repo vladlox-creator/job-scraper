@@ -16,7 +16,8 @@ def job():
                 "location": "Berlin", "remote": False, "salary_min": None, "salary_max": None,
                 "currency": None, "skills": "Java", "tags": "Back end",
                 "posted_at": "2026-12-24T18:40:10+00:00", "first_seen": "2026-12-24T20:00:00+00:00",
-                "last_seen": "2026-12-24T20:00:00+00:00", "url": "https://example.com/1", **changes}
+                "last_seen": "2026-12-24T20:00:00+00:00", "still_listed": True,
+                "url": "https://example.com/1", **changes}
     return make
 
 

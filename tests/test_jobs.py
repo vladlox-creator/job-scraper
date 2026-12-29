@@ -5,6 +5,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -21,7 +22,8 @@ ROOT = Path(__file__).parents[1]
 
 def raw(job, **changes):
     """A row as it comes from a source, before the database adds the dates."""
-    return {key: value for key, value in job(**changes).items() if key not in ("first_seen", "last_seen")}
+    return {key: value for key, value in job(**changes).items()
+            if key not in ("first_seen", "last_seen", "still_listed")}
 
 
 @pytest.fixture
@@ -47,7 +49,7 @@ def test_second_run_adds_no_duplicates(tmp_path, job):
 
 def test_database_of_an_older_version(tmp_path, job):
     path = tmp_path / "jobs.db"
-    old = [field for field in FIELDS if field not in ("currency", "skills", "first_seen", "last_seen")]
+    old = [field for field in FIELDS if field not in ("currency", "skills", "first_seen", "last_seen", "still_listed")]
     with sqlite3.connect(path) as db:
         db.execute(f"CREATE TABLE jobs ({', '.join(old)}, PRIMARY KEY (source, id))")
         db.execute(f"INSERT INTO jobs VALUES ({', '.join('?' * len(old))})", [job()[field] for field in old])
@@ -58,6 +60,24 @@ def test_database_of_an_older_version(tmp_path, job):
     db.close()
     assert len(rows) == 2
     assert all(isinstance(row["skills"], str) for row in rows)
+    assert all(row["still_listed"] for row in rows)  # unknown until the next run
+
+
+def test_jobs_that_are_gone(db, job, capsys):
+    def listed(*ids):
+        return {"Test": (lambda: [[raw(job, id=id) for id in ids]], dict)}
+
+    def gone():
+        return {row["id"] for row in load_jobs(db) if not row["still_listed"]}
+    save_jobs(db, [raw(job, id="old"), raw(job, id="back", source="Other")], "2026-12-24")
+    collect(db, listed("1", "2", "3", "4"))
+    assert gone() == {"old"}  # one site says nothing about the jobs of another
+    collect(db, listed("1"))  # suspiciously few: a problem, not three closed jobs
+    assert gone() == {"old"}
+    collect(db, {"Test": (lambda: 1 / 0, dict)})
+    assert gone() == {"old"}
+    collect(db, listed("1", "2", "3", "old"))
+    assert "old" not in gone()  # a job can come back
 
 
 def test_one_failed_source_does_not_stop_the_others(db, job):
@@ -209,9 +229,23 @@ def test_whole_program(monkeypatch, tmp_path, job, capsys):
     listings = [raw(job), raw(job, id="2", title="Senior Legal Counsel"), raw(job, id="3", remote=True, location="EU")]
     run(monkeypatch, tmp_path, {"Test": (lambda: [listings], dict)}, "--remote", "--tag", "java")
     text = capsys.readouterr().out
-    assert "Skipped: 1 not IT, 0 repeated, 1 by your filters" in text
+    assert "Skipped: 1 not IT, 0 closed, 0 repeated, 1 by your filters" in text
     assert "Saved 1 jobs" in text
     assert {path.name for path in tmp_path.iterdir()} == {"jobs.db", "jobs.xlsx", "jobs.csv", "report.html"}
+
+
+def test_closed_jobs_are_left_out(monkeypatch, tmp_path, job, capsys):
+    """Only for a site with a full list. On the others, the job may still be open."""
+    with closing(open_db(tmp_path / "jobs.db")) as db:
+        save_jobs(db, [raw(job, id="old", title=f"{source} Developer", source=source)
+                       for source in ("python.org", "Jobicy")], "2026-12-01")
+    run(monkeypatch, tmp_path, {name: (lambda name=name: [[raw(job, source=name)]], dict)
+                                for name in ("python.org", "Jobicy")})
+    assert "1 closed" in capsys.readouterr().out
+    with open(tmp_path / "jobs.csv", encoding="utf-8-sig") as file:
+        saved = {(row["title"], row["still_listed"]) for row in csv.DictReader(file)}
+    assert ("Jobicy Developer", "False") in saved
+    assert "python.org Developer" not in {title for title, _ in saved}
 
 
 def test_rare_letters_do_not_stop_the_program(tmp_path):

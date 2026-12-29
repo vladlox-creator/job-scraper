@@ -12,8 +12,9 @@ Built by Vladislav with AI assistance.
 
 ## What it does
 
-- **Reads five sites:** three JSON APIs, RSS feeds and one HTML page, all brought to the same 15 columns
+- **Reads five sites:** three JSON APIs, RSS feeds and one HTML page, all brought to the same 16 columns
 - **Finds facts in the text:** 42 skills and yearly salaries with their currency. If something is unclear, the cell stays empty
+- **Leaves out closed jobs:** We Work Remotely and python.org show all their open jobs, so a job that is gone from there is closed. The other sites show only their newest jobs, so there the column `still_listed` says if a job was in the last run
 - **Keeps no duplicates:** neither between runs, nor when two sites list the same job
 - **Survives problems:** it tries again when a site is busy, skips a broken listing, and still saves the other sites if one is down
 - **Notices silent changes:** it warns when a site gives far fewer listings than usual, or listings without a company
@@ -96,7 +97,7 @@ I read 19 open-source scrapers before this version. [What I learned from them, a
 - The IT filter reads the title and the category that a site gives the job, so it misses about one IT job in twelve. The word lists are at the top of `facts.py`
 - If a job has different salaries for several levels or places, only the first range is used
 - Arbeitnow is read two pages deep, which is only its newest jobs
-- Jobs stay in the database after a site removes them. An old `last_seen` date means the link may no longer work
+- On Remote OK, Arbeitnow and Jobicy, a job with `still_listed` = FALSE can be open or closed. The program does not open every link to find out
 
 ## Sources
 

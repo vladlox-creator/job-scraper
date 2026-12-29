@@ -87,7 +87,7 @@ def save_excel(jobs, summary, path):
 def save_html(jobs, summary, path):
     """One file that works without the internet. The page builds itself from the data inside."""
     shown = ["source", "title", "company", "location", "remote", "salary_min", "salary_max",
-             "currency", "skills", "posted_at", "url"]
+             "currency", "skills", "posted_at", "still_listed", "url"]
     data = {"summary": summary, "jobs": [{key: job[key] for key in shown} for job in jobs]}
     # "<" could end the script block early, so a title like "</script>" would break the page
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
