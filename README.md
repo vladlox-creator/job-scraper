@@ -6,6 +6,8 @@ One command collects job listings from five sites, keeps the IT ones, finds the 
 
 **[Open the example report](https://vladlox-creator.github.io/job-scraper/)** · [Excel sample](docs/example/jobs_sample.xlsx) · [CSV sample](docs/example/jobs_sample.csv)
 
+The examples show four of the five sites, because Arbeitnow has [its own rules](#sources).
+
 [![The report: 15 most requested skills, median salaries by currency, and a searchable list of jobs](docs/report.jpg)](https://vladlox-creator.github.io/job-scraper/)
 
 Built by Vladislav with AI assistance.
@@ -53,6 +55,8 @@ Checked on real listings on 24 December 2026, [here is how](docs/research.md#how
 | IT jobs that it finds | 92% |
 | Salaries that are a real pay range | 156 of 156 |
 
+For the first two rows, an AI assistant decided which jobs are IT. I also sorted 100 titles myself. On the 85 clear ones, all 27 jobs that the filter kept were IT, and it found 27 of the 32 IT jobs (84%). After that, I added the kinds of titles it had missed.
+
 ## Run it
 
 You need Python 3.11 or newer.
@@ -91,7 +95,7 @@ I read 19 open-source scrapers before this version. [What I learned from them, a
 
 ## Limits
 
-- The IT filter reads the title and the category that a site gives the job, so it misses about one IT job in twelve. You can add words: the lists are at the top of `facts.py`
+- The IT filter reads the title and the category that a site gives the job, so it misses some IT jobs: about one in twelve in the big check, one in six in my own. You can add words: the lists are at the top of `facts.py`
 - If a job has different salaries for several levels or places, only the first range is used. A single amount is read only if the text clearly calls it the pay, like "Salary: €48,000". "Up to €130,000" or "from €60,000" stays empty
 - Arbeitnow is read two pages deep, which is only its newest jobs
 - We Work Remotely and python.org show all their open jobs, so a job that is gone from there is closed and left out. Remote OK, Arbeitnow and Jobicy show only their newest jobs: there, a job with `still_listed` = FALSE can be open or closed. The program does not open every link to find out
